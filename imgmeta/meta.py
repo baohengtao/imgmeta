@@ -52,8 +52,10 @@ def gen_xmp_info(meta) -> dict:
 
         case 'aweme':
             if unique_id:
-                post = Post.from_id(unique_id)
-                res |= post.gen_meta(sn)
+                if post := Post.get_or_none(id=unique_id):
+                    res |= post.gen_meta(sn)
+                else:
+                    console.log(f'{unique_id} not found', style='error')
             if user_id:
                 artist = AweArtist.from_id(user_id)
                 res |= artist.xmp_info
@@ -111,7 +113,7 @@ def rename_single_img(img: Path, meta: dict, new_dir=False,
     if sep_mov:
         assert img.suffix != '.mov'
         if (mov := img.with_suffix('.mov')).exists():
-            assert img.suffix == '.jpg'
+            assert img.suffix in ['.jpg', '.heic']
         else:
             mov = None
     while True:
@@ -442,10 +444,9 @@ def gen_title(meta):
         return artist
     fmt = "YYYY:MM:DD HH:mm:ss"
     time = pendulum.from_format(time[:len(fmt)], fmt)
+    title = f'{artist}-{time:%y-%m-%d-%H%M}'
     if sn:
-        title = f'{artist}-{time:%y-%m-%d-%H%M}-{sn}'
-    else:
-        title = f'{artist}-{time:%y-%m-%d}'
+        title += f'-{sn}'
     return title
 
 

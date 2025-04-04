@@ -213,7 +213,7 @@ def clean_file(path: Path):
             clean_file(file)
             continue
         if (suf := file.suffix).endswith('_original'):
-            assert suf in fmt
+            assert suf.lower() in fmt
         elif file.name != '.DS_Store':
             continue
         console.log(f"removing {file}")
