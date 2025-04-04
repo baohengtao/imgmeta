@@ -199,8 +199,7 @@ class ImageMetaUpdate:
         filename = self.meta['File:FileName']
         if raw_meta and raw_meta != filename:
             return
-        raw_file_name = get_raw_file_name(self.meta)
-        self.meta['XMP:RawFileName'] = raw_file_name or filename
+        self.meta['XMP:RawFileName'] = filename
 
     def write_location(self):
         subject = self.meta.get('XMP:Subject', [])
@@ -456,17 +455,3 @@ def gen_description(meta):
     description = ' '.join([text, url]).strip()
 
     return description
-
-
-def get_raw_file_name(meta):
-    image_supplier_name = meta.get('XMP:ImageSupplierName')
-    image_unique_id = meta.get('XMP:ImageUniqueID')
-    image_supplier_id = meta.get('XMP:ImageSupplierID')
-    sn = meta.get('XMP:SeriesNumber')
-    ext = meta.get('File:FileTypeExtension').lower()
-    if not image_unique_id:
-        return
-    if image_supplier_name == 'Weibo':
-        raw_file_name = f'{image_supplier_id}_{image_unique_id}'
-        raw_file_name += f'_{sn}.{ext}' if sn else f'.{ext}'
-        return raw_file_name
