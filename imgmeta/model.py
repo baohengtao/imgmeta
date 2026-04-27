@@ -16,7 +16,11 @@ from imgmeta import console
 class BaseModel(Model):
     class Meta:
         database = PostgresqlExtDatabase(
-            'imgmeta', host='localhost', autorollback=True)
+            'imgmeta', host='localhost',
+            password=keyring.get_password('postgresql', 'cooper'),
+            sslmode="disable",
+            gssencmode="disable",
+            connect_timeout=3)
 
     def __str__(self):
         model = model_to_dict(self, recurse=False)
