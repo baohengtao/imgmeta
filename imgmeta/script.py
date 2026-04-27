@@ -6,6 +6,8 @@ from typing import List
 
 from exiftool import ExifTool, ExifToolHelper
 from exiftool.exceptions import ExifToolExecuteError
+from makelive import live_id
+from makelive.makelive import add_asset_id_to_image_file
 from photosinfo.model import Girl
 from playhouse.shortcuts import model_to_dict
 from typer import Option, Typer
@@ -246,3 +248,27 @@ def write_xmp(img: Path, tags: dict, fix_suffix: bool = False):
     et.set_tags(img, tags, params=params)
     return img
 
+
+@app.command()
+def fix_live(filepath: Path):
+    vid = img = to_fix = None
+    cnt = 0
+    for media in filepath.iterdir():
+        if media.name.startswith('.'):
+            continue
+        cnt += 1
+        if media.suffix == '.mov':
+            vid = media
+        elif live_id(media):
+            img = media
+        else:
+            to_fix = media
+    assert cnt == 3 and vid and img and to_fix
+    assert live_id(vid) == live_id(img)
+    meta = {k: v for k, v in et.get_metadata(
+        to_fix)[0].items() if k.startswith(('XMP:', 'EXIF:'))}
+    add_asset_id_to_image_file(to_fix, live_id(vid))
+    write_xmp(vid, meta)
+    write_xmp(to_fix, meta)
+    vid.rename(to_fix.with_suffix('.mov'))
+    img.unlink()
