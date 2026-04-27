@@ -16,6 +16,7 @@ from imgmeta.helper import diff_meta, get_img_path, show_diff
 from imgmeta.meta import ImageMetaUpdate, rename_single_img
 
 app = Typer()
+et = ExifToolHelper()
 
 
 @app.command(help='Write meta to imgs')
@@ -88,7 +89,7 @@ def write_ins():
             xmp_info = ImageMetaUpdate(meta | patch).process_meta()
             xmp_info |= patch
             if to_write := diff_meta(xmp_info, meta):
-                et.set_tags(img, to_write)
+                img = write_xmp(img, to_write, fix_suffix=True)
                 console.log(img, style='bold')
                 show_diff(xmp_info, meta)
 
@@ -224,4 +225,24 @@ def clean_file(path: Path, keep_empty: bool = False):
     if not keep_empty:
         console.log(f"removing dir {path}")
         os.rmdir(path)
+
+
+def write_xmp(img: Path, tags: dict, fix_suffix: bool = False):
+    for k, v in tags.copy().items():
+        if isinstance(v, str):
+            tags[k] = v.replace('\n', '&#x0a;')
+    params = ['-overwrite_original', '-ignoreMinorErrors', '-escapeHTML']
+    ext = et.get_tags(img, 'File:FileTypeExtension')[
+        0]['File:FileTypeExtension'].lower()
+    if (suffix := f'.{ext}') != img.suffix:
+        if not fix_suffix:
+            raise ValueError(f'{img} suffix is not right: {suffix}')
+        new_img = img.with_suffix(suffix)
+        assert not new_img.exists()
+        console.log(
+            f'suffix is not right, move {img} to {new_img}', style='error')
+        img = img.rename(new_img)
+
+    et.set_tags(img, tags, params=params)
+    return img
 
