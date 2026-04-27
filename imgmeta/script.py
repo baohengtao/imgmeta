@@ -203,14 +203,14 @@ def rename_awe(paths: List[Path],
 
 
 @app.command(help='Clean files')
-def clean_file(path: Path):
+def clean_file(path: Path, keep_empty: bool = False):
     media_ext = ('.jpg', '.mov', '.png', '.jpeg',
                  '.mp4', '.gif', '.heic', '.webp')
     fmt = {f'{ext}_original' for ext in media_ext}
     assert path.is_dir()
     for file in path.iterdir():
         if file.is_dir():
-            clean_file(file)
+            clean_file(file, keep_empty)
             continue
         if (suf := file.suffix).endswith('_original'):
             assert suf.lower() in fmt
@@ -220,5 +220,8 @@ def clean_file(path: Path):
         file.unlink()
     if path == Path('.') or any(path.iterdir()):
         return
-    console.log(f"removing {path}")
-    os.rmdir(path)
+
+    if not keep_empty:
+        console.log(f"removing dir {path}")
+        os.rmdir(path)
+
