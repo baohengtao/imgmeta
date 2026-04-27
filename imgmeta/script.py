@@ -48,7 +48,7 @@ def write_meta(
                             to_write[k] = v.replace('\n', '&#x0a;')
 
                     et.set_tags(img, to_write, params=[
-                                '-ignoreMinorErrors', '-escapeHTML'])
+                                '-ignoreMinorErrors', '-escapeHTML', '-overwrite_original'])
                     console.log(img, style='bold')
                     show_diff(xmp_info, meta)
                     console.log()
@@ -101,7 +101,7 @@ def write_ins():
 
             img_path.mkdir(exist_ok=True, parents=True)
             new_img = img_path / img.name
-            assert not (new_img).exists()
+            assert not new_img.exists()
             shutil.move(img, new_img)
             console.log(
                 f'moving {img} to {new_img}...', style='bold')

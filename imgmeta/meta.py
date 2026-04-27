@@ -120,13 +120,16 @@ def rename_single_img(img: Path, meta: dict, new_dir=False,
         filename = f'{artist}-{date:%y-%m-%d-%H%M}'
         filename += f'-{int(sn):d}' if sn else ''
         filename += f'-{inc:02d}' if inc else ''
+        if (meta.get('QuickTime:ContentIdentifier')
+                or meta.get('MakerNotes:ContentIdentifier')):
+            filename += '_live'
         if 'edited' in img.name:
             filename += '_edited'
         filename += img.suffix
         if new_dir:
             if mov:
                 subfolder = '_mov'
-            elif sep_mp4 and filename.endswith('.mp4'):
+            elif sep_mp4 and filename.endswith('.mp4') and ('live' not in filename.stem):
                 subfolder = '_mp4'
             else:
                 subfolder = artist
@@ -268,7 +271,7 @@ class ImageMetaUpdate:
             (':ImageDescription', 'XMP:Description'),
             ('IPTC:Keywords', 'XMP:Subject'),
             (':Artist', 'XMP:Artist'),
-            (':Source', 'XMP:Source'),
+            # (':Source', 'XMP:Source'),
             (':UserComment', 'XMP:UserComment'),
             (':ImageUnique', 'XMP:ImageUniqueID'),
             ('EXIF:CreateDate', 'XMP:DateCreated'),
