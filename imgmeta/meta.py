@@ -49,7 +49,6 @@ def gen_xmp_info(meta) -> dict:
             if user_id:
                 artist = RedArtist.from_id(user_id)
                 res |= artist.xmp_info
-
         case 'aweme':
             if unique_id:
                 if post := Post.get_or_none(id=unique_id):
@@ -59,7 +58,6 @@ def gen_xmp_info(meta) -> dict:
             if user_id:
                 artist = AweArtist.from_id(user_id)
                 res |= artist.xmp_info
-
         case 'instagram':
             from insmeta.model import get_id_from_filename
             if unique_id:
@@ -75,7 +73,6 @@ def gen_xmp_info(meta) -> dict:
                 res |= Insta.from_id(unique_id, user_id).meta
             if user_id:
                 res |= InstaArtist.from_id(user_id).meta
-
         case 'twitter':
             user_id = meta.get('XMP:ImageCreatorName')
             if unique_id and (twitter := Twitter.get_or_none(id=unique_id)):
@@ -83,23 +80,20 @@ def gen_xmp_info(meta) -> dict:
                 user_id = twitter.user_id
             if user_id and (artist := TwiArtist.from_id(user_id)):
                 res |= artist.xmp_info
-
     for v in res.values():
         if isinstance(v, str):
             assert v.strip() == v
     if res:
         res['XMP:Subject'] = supplier.lower()
-
     return res
 
 
-def rename_single_img(img: Path, meta: dict, new_dir=False,
-                      root=None, sep_mp4: bool = True,
-                      sep_mov: bool = False,):
+def rename_single_img(
+        img: Path, meta: dict, new_dir=False,
+        root=None, sep_mp4: bool = True, sep_mov: bool = False):
     new_dir = new_dir or root or sep_mov or sep_mp4
     raw_file_name = meta.get('XMP:RawFileName')
-    artist = meta.get('XMP:Artist') or meta.get(
-        'XMP:ImageCreatorName')
+    artist = meta.get('XMP:Artist') or meta.get('XMP:ImageCreatorName')
     date = meta.get('XMP:DateCreated', '')
     if not all([raw_file_name, artist, date]):
         console.log(img)
@@ -179,13 +173,11 @@ class ImageMetaUpdate:
                     assert v
             xmp_info = {k: v for k, v in xmp_info.items() if v != ''}
             subj.add(xmp_info.pop('XMP:Subject'))
-
             self.meta.update(xmp_info)
         self.move_meta()
         if subj:
             self.meta['XMP:Subject'] = sorted(subj)
         self.write_location()
-
         self.assign_raw_file_name()
         description = gen_description(self.meta)
         title = gen_title(self.meta)
@@ -287,8 +279,7 @@ class ImageMetaUpdate:
             ('XMP:Title', 'QuickTime:Title'),
             ('XMP:Description', 'QuickTime:Description'),
             ('XMP:Geography', 'Keys:GPSCoordinates'),
-            ('XMP:Subject', 'QuickTime:Keywords')
-        ]
+            ('XMP:Subject', 'QuickTime:Keywords')]
         if self.meta['File:MIMEType'] in ['video/mp4', 'video/quicktime']:
             for src_tag, dst_tag in mp4_tag_to_copy:
                 self.transfer_tag(src_tag, dst_tag, is_move=False)
@@ -350,7 +341,6 @@ class ImageMetaUpdate:
         if v == value:
             self.meta.update(to_update)
             return
-
         console.log(
             f"{self.filepath}: {tag} {v} not equal {value} "
             f"and no {tag_aux} found.", style='info')
@@ -397,7 +387,6 @@ class ImageMetaUpdate:
                     choices=[src_value, dst_value],
                     use_shortcuts=True).unsafe_ask()
         dst_update = {dst_tag: src_value}
-
         if is_move:
             dst_update |= {k: '' for k in src_meta}
         self.meta.update(dst_update)
@@ -437,5 +426,4 @@ def gen_description(meta):
     url = meta.get('XMP:BlogURL', '') or meta.get('XMP:ImageCreatorID', '')
     text = meta.get('XMP:BlogTitle', '')
     description = ' '.join([text, url]).strip()
-
     return description

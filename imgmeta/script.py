@@ -32,13 +32,10 @@ def write_meta(
         paths = [paths]
     imgs = itertools.chain.from_iterable(
         get_img_path(p) for p in paths)
-
     with (ExifToolHelper() as et,
           ExifTool(common_args=['-G1', '-n']) as etl,
           get_progress(disable=prompt) as progress):
-
         count = 0
-
         for img in progress.track(list(imgs), description='writing meta...'):
             try:
                 meta = et.get_metadata(img)[0]
@@ -49,7 +46,6 @@ def write_meta(
                     for k, v in to_write.copy().items():
                         if isinstance(v, str):
                             to_write[k] = v.replace('\n', '&#x0a;')
-
                     et.set_tags(img, to_write, params=[
                                 '-ignoreMinorErrors', '-escapeHTML', '-overwrite_original'])
                     console.log(img, style='bold')
@@ -85,8 +81,7 @@ def write_ins():
                 "XMP:ImageSupplierName": "Instagram",
                 "EXIF:UserComment": "",
                 "EXIF:ImageDescription": "",
-                "EXIF:Artist": "",
-            }
+                "EXIF:Artist": ""}
             patch = {k: v for k, v in patch.items() if v or k in meta}
             xmp_info = ImageMetaUpdate(meta | patch).process_meta()
             xmp_info |= patch
@@ -94,14 +89,12 @@ def write_ins():
                 img = write_xmp(img, to_write, fix_suffix=True)
                 console.log(img, style='bold')
                 show_diff(xmp_info, meta)
-
             if (uid := xmp_info.get('XMP:ImageSupplierID')) is None:
                 img_path = dst_path / 'None'
             elif InsArtist.get(user_id=uid).photos_num == 0:
                 img_path = dst_path / 'New'
             else:
                 img_path = dst_path / 'User'
-
             img_path.mkdir(exist_ok=True, parents=True)
             new_img = img_path / img.name
             assert not new_img.exists()
@@ -118,9 +111,7 @@ def rename(paths: List[Path],
            sep_mp4: Annotated[bool, Option('--sep-mp4', '-s')] = False,
            sep_mov: Annotated[bool, Option('--sep-mov', '-m')] = False,
            sep_new: Annotated[bool, Option('--sep-new', '-n')] = False,
-           sep_folder: Annotated[bool, Option('--sep-folder', '-f')] = False
-
-           ):
+           sep_folder: Annotated[bool, Option('--sep-folder', '-f')] = False):
     assert not (sep_new and root)
     if not isinstance(paths, list):
         paths = [paths]
@@ -135,7 +126,6 @@ def rename(paths: List[Path],
                 new_ids[uid] = girl_dict[f'{col}_num']
     old_ids = {str(uid) for uid, num in new_ids.items() if num > 0}
     name2folder = {g.username: g.folder for g in Girl if g.folder}
-
     with (get_progress() as progress, ExifToolHelper() as et):
         for img in progress.track(list(imgs), description='renaming imgs...'):
             if img.suffix == '.mov' and sep_mov:
@@ -155,7 +145,6 @@ def rename(paths: List[Path],
             if sep_folder:
                 fpath.append(album_folder)
             r = Path(*fpath) if fpath else None
-
             rename_single_img(img, meta, new_dir, r, sep_mp4, sep_mov)
 
 
@@ -166,9 +155,7 @@ def rename_awe(paths: List[Path],
                root: Path = None,
                sep_new: Annotated[bool, Option('--sep-new', '-n')] = False,
                sep_folder: Annotated[bool, Option(
-                   '--sep-folder', '-f')] = False
-
-               ):
+                   '--sep-folder', '-f')] = False):
     assert not (sep_new and root)
     if not isinstance(paths, list):
         paths = [paths]
@@ -183,7 +170,6 @@ def rename_awe(paths: List[Path],
                 new_ids[uid] = girl_dict[f'{col}_num']
     old_ids = {uid for uid, num in new_ids.items() if num > 0}
     name2folder = {g.username: g.folder for g in Girl if g.folder}
-
     with (get_progress() as progress, ExifToolHelper() as et):
         for img in progress.track(list(imgs), description='renaming imgs...'):
             meta = et.get_metadata(img)[0]
@@ -201,7 +187,6 @@ def rename_awe(paths: List[Path],
                 fpath.append(album_folder)
             fpath.append(img.suffix[1:])
             r = Path(*fpath) if fpath else None
-
             rename_single_img(img, meta, new_dir, r, sep_mp4=False)
 
 
@@ -223,7 +208,6 @@ def clean_file(path: Path, keep_empty: bool = False):
         file.unlink()
     if path == Path('.') or any(path.iterdir()):
         return
-
     if not keep_empty:
         console.log(f"removing dir {path}")
         os.rmdir(path)
@@ -244,7 +228,6 @@ def write_xmp(img: Path, tags: dict, fix_suffix: bool = False):
         console.log(
             f'suffix is not right, move {img} to {new_img}', style='error')
         img = img.rename(new_img)
-
     et.set_tags(img, tags, params=params)
     return img
 

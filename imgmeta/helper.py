@@ -7,6 +7,8 @@ from imgmeta import console
 
 
 def get_img_path(path: Path, skip_dir=None) -> Iterator[Path]:
+    if path.suffix == '.photoslibrary':
+        return
     media_ext = ('.jpg', '.mov', '.png', '.jpeg',
                  '.mp4', '.gif', '.heic', '.webp')
     files = []
@@ -14,7 +16,7 @@ def get_img_path(path: Path, skip_dir=None) -> Iterator[Path]:
     for p in paths:
         if any(part.startswith('.') for part in p.parts):
             continue
-        elif p.is_file():
+        if p.is_file():
             if not p.suffix.lower().endswith(media_ext):
                 continue
             p_strip = p.parent/(p.name.lstrip())
@@ -26,7 +28,6 @@ def get_img_path(path: Path, skip_dir=None) -> Iterator[Path]:
             if skip_dir and skip_dir in p.stem:
                 continue
             yield from get_img_path(p)
-
     yield from sorted(files)
 
 

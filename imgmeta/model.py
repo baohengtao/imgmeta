@@ -42,7 +42,7 @@ class Geolocation(BaseModel):
     def get_addr(cls, query) -> Self | None:
         if addr := Geolocation.get_or_none(query=query):
             return addr
-        elif query in cls._addr_not_found:
+        if query in cls._addr_not_found:
             return
         if not (addr := cls.locator.geocode(query, language='zh')):
             cls._addr_not_found.add(query)
@@ -51,10 +51,8 @@ class Geolocation(BaseModel):
         console.log(f'\nwrite geo_info: {query, addr.address}\n')
         lat, lng = cls.round_loc(addr.latitude, addr.longitude)
         addr = Geolocation.create(
-            query=query,
-            address=addr.address,
-            latitude=lat,
-            longitude=lng)
+            query=query, address=addr.address,
+            latitude=lat, longitude=lng)
         sleep(1.0)
         return addr
 
