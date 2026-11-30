@@ -138,21 +138,20 @@ def rename_single_img(img: Path, meta: dict, new_dir=False,
         else:
             path = img.parent
         img_new = path / filename
-
         if img_new == img:
             break
-        elif img_new.exists():
+        if img_new.exists():
             inc += 1
-        else:
-            img.rename(img_new)
-            if mov:
-                mov_new = img_new.with_suffix('.mov')
-                assert not mov_new.exists()
-                mov.rename(mov_new)
-            console.log(f'move {img} to {img_new}')
-            if inc:
-                console.log(f'inc: {inc} is used for {img_new}', style='error')
-            break
+            continue
+        img.rename(img_new)
+        if mov:
+            mov_new = img_new.with_suffix('.mov')
+            assert not mov_new.exists()
+            mov.rename(mov_new)
+        console.log(f'move {img} to {img_new}')
+        if inc:
+            console.log(f'inc: {inc} is used for {img_new}', style='error')
+        break
 
 
 class ImageMetaUpdate:
@@ -167,13 +166,11 @@ class ImageMetaUpdate:
         if ',' in self.meta.get('QuickTime:Keywords', ''):
             self.meta['QuickTime:Keywords'] = self.meta[
                 'QuickTime:Keywords'].split(',')
-        if subj := self.meta.get('XMP:Subject'):
+        if subj := self.meta.get('XMP:Subject', set()):
             if isinstance(subj, str):
                 subj = {subj}
             else:
                 subj = set(subj)
-        else:
-            subj = set()
         if xmp_info := gen_xmp_info(self.meta):
             for k, v in xmp_info.items():
                 if v == '':
@@ -213,7 +210,6 @@ class ImageMetaUpdate:
         if subject:
             subject -= {'NoInstagramLocation', 'NoWeiboLocation'}
             self.meta['XMP:Subject'] = sorted(subject)
-
         if lat_lng := self.meta.pop('InstagramLocation', None):
             if lat_lng == 'not_found':
                 if 'XMP:Location' in self.meta:
@@ -226,6 +222,7 @@ class ImageMetaUpdate:
                 return
         elif lat_lng := self.meta.pop('WeiboLocation', None):
             lat, lng = lat_lng
+            assert lat is not None
             if lat is None:
                 subject.add('NoWeiboLocation')
                 self.meta['XMP:Subject'] = sorted(subject)
@@ -233,14 +230,13 @@ class ImageMetaUpdate:
         elif lat_lng := self.meta.pop('AwemeLocation', None):
             lat, lng = lat_lng
             assert lat is not None
+        elif not (location := self.meta.get('XMP:Location')):
+            return
         else:
-            if not (location := self.meta.get('XMP:Location')):
-                return
-            else:
-                console.log(
-                    f'has locaiton but no latlng: {location}', style='error')
-                return
-                assert False
+            console.log(
+                f'has locaiton but no latlng: {location}', style='error')
+            return
+            assert False
             if not (addr := Geolocation.get_addr(location)):
                 city, *_ = location.split('·', maxsplit=1)
                 if not (addr := Geolocation.get_addr(city)):
@@ -305,7 +301,6 @@ class ImageMetaUpdate:
                     'YYYY:MM:DD HH:mm:ss')
 
     def fix_meta(self):
-
         for k, v in self.meta.items():
             assert v is not None
             if v == '无':
@@ -317,7 +312,6 @@ class ImageMetaUpdate:
             self.meta['XMP:Subject'] = subj.pop()
 
     def _assign_multi_tag(self, tag, tag_aux, value):
-
         v = self.meta.get(tag, '')
         v_aux = self.meta.get(tag_aux, '')
         if v == v_aux == value:
@@ -330,16 +324,14 @@ class ImageMetaUpdate:
                 return
             console.log(
                 f'[u b]{self.filepath}  {tag_aux}[/u b]: discard {v_aux}?')
-            if questionary.confirm('discard or not').unsafe_ask():
-                v_aux = ''
-            else:
+            if not questionary.confirm('discard or not').unsafe_ask():
                 return
+            v_aux = ''
         """
         case 1: v_aux == v:
             case 1.1: value != '' ==> update
             case 1.2 value == ''
         """
-
         to_update = {tag: value, tag_aux: value}
         if v == v_aux:
             if value:
@@ -350,13 +342,11 @@ class ImageMetaUpdate:
                 if questionary.confirm('discard or not').unsafe_ask():
                     self.meta.update(to_update)
             return
-
         """
         case 2: v_aux == ''
             case 2.1: v == value ==> update
             case 2.2: v != value
         """
-
         if v == value:
             self.meta.update(to_update)
             return
@@ -372,7 +362,7 @@ class ImageMetaUpdate:
                 self.meta.update(to_update)
 
     def transfer_tag(self, src_tag, dst_tag, is_move=True):
-        assert (src_tag != dst_tag)
+        assert src_tag != dst_tag
         src_meta = {k:  v if isinstance(v, list) else str(v) for k, v in
                     self.meta.items() if k.endswith(src_tag)
                     and k != dst_tag and v != ''}
@@ -388,14 +378,13 @@ class ImageMetaUpdate:
         dst_value = self.meta.get(dst_tag, '')
         dst_value = dst_value if isinstance(dst_value, list) else str(
             dst_value)
-        if (dst_value != '' and dst_value != src_value):
+        if dst_value not in [src_value, '']:
+            assert dst_value and src_value
             try:
-                assert (dst_value and src_value)
                 src_value = self._deal_conflict(src_value, dst_value)
             except ValueError as e:
                 if 'time' in str(e) and not self.time_fix:
                     return
-
                 console.log(
                     f"{self.filepath}: {src_meta} not equal "
                     f"{dst_tag} {dst_value}", style="info")
@@ -416,39 +405,30 @@ class ImageMetaUpdate:
     @staticmethod
     def _deal_conflict(src_value: str, dst_value: str):
         t1, t2 = sorted([src_value, dst_value])
-        # re_time = re.compile(r'\d{4}:\d{2}:\d{2}( \d{2}:\d{2}:\d{2})*')
         re_time = re.compile(r'^\d{4}:\d{2}:\d{2} \d{2}:\d{2}:\d{2}')
         if not re_time.match(t1):
             raise ValueError(f'Conflict value: {t1} {t2}')
-        else:
-            assert re_time.match(t2)
-            t1 = t1.removesuffix('+08:00')
-            t2 = t2.removesuffix('+08:00')
-            if t1 == '0000:00:00 00:00:00':
-                return t2
-            t1, t2 = pendulum.parse(t1), pendulum.parse(t2)
-            is_same = (t2 - t1).in_seconds() == 0
-            is_same |= t2 - t1 == pendulum.duration(hours=8)
-            is_same |= (t1.date() == t2.date() and
-                        t1.time() == pendulum.time(0, 0, 0))
-            if is_same:
-                return t2.strftime('%Y:%m:%d %H:%M:%S')
-            else:
-                raise ValueError(f'Conflict time: {t1} {t2}')
+        assert re_time.match(t2)
+        t1 = t1.removesuffix('+08:00')
+        t2 = t2.removesuffix('+08:00')
+        if t1 == '0000:00:00 00:00:00':
+            return t2
+        t1, t2 = pendulum.parse(t1), pendulum.parse(t2)
+        if not any([(t2 - t1).in_seconds() == 0, (t2 - t1) == pendulum.duration(hours=8),
+                    t1.date() == t2.date() and t1.time() == pendulum.time(0, 0, 0)]):
+            raise ValueError(f'Conflict time: {t1} {t2}')
+        return t2.strftime('%Y:%m:%d %H:%M:%S')
 
 
 def gen_title(meta):
-    artist = meta.get('XMP:Artist') or meta.get('XMP:ImageSupplierName')
-    time = meta.get('XMP:DateCreated')
-    sn = meta.get('XMP:SeriesNumber')
-    if not artist:
+    if not (artist := meta.get('XMP:Artist') or meta.get('XMP:ImageSupplierName')):
         return ''
-    if not time:
+    if not (time := meta.get('XMP:DateCreated')):
         return artist
     fmt = "YYYY:MM:DD HH:mm:ss"
     time = pendulum.from_format(time[:len(fmt)], fmt)
     title = f'{artist}-{time:%y-%m-%d-%H%M}'
-    if sn:
+    if sn := meta.get('XMP:SeriesNumber'):
         title += f'-{sn}'
     return title
 
