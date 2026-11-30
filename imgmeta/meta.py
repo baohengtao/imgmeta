@@ -16,7 +16,6 @@ from twimeta.model import Artist as TwiArtist
 from twimeta.model import Twitter
 
 from imgmeta import console
-from imgmeta.model import Geolocation
 
 
 def gen_xmp_info(meta) -> dict:
@@ -200,7 +199,7 @@ class ImageMetaUpdate:
         assert isinstance(subject, list)
         subject = set(subject)
         if subject:
-            subject -= {'NoInstagramLocation', 'NoWeiboLocation'}
+            subject -= {'NoInstagramLocation'}
             self.meta['XMP:Subject'] = sorted(subject)
         if lat_lng := self.meta.pop('InstagramLocation', None):
             if lat_lng == 'not_found':
@@ -215,10 +214,6 @@ class ImageMetaUpdate:
         elif lat_lng := self.meta.pop('WeiboLocation', None):
             lat, lng = lat_lng
             assert lat is not None
-            if lat is None:
-                subject.add('NoWeiboLocation')
-                self.meta['XMP:Subject'] = sorted(subject)
-                return
         elif lat_lng := self.meta.pop('AwemeLocation', None):
             lat, lng = lat_lng
             assert lat is not None
@@ -228,14 +223,6 @@ class ImageMetaUpdate:
             console.log(
                 f'has locaiton but no latlng: {location}', style='error')
             return
-            assert False
-            if not (addr := Geolocation.get_addr(location)):
-                city, *_ = location.split('·', maxsplit=1)
-                if not (addr := Geolocation.get_addr(city)):
-                    console.log(
-                        f'{self.filepath}=>Cannot locate {location}', style='warning')
-                    return
-            lat, lng = addr.latitude, addr.longitude
         composite = self.meta.get('Composite:GPSPosition')
         geography = self.meta.get('XMP:Geography')
         if composite:
